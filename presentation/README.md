@@ -1,6 +1,6 @@
 # Presentation, Nov 25, 2026
 
-The slide deck goes in this folder. `curb_presentation.pptx` is the first pass (Nov 22), built from the story doc and the figures below. Edit it, don't start over.
+The slide deck goes in this folder. `curb_presentation.pptx` is the first pass (Nov 22), built from the story doc and the figures below. Edit it, don't start over. `build_deck.js` rebuilds it from the figures (`NODE_PATH=<dir with pptxgenjs> node presentation/build_deck.js`), but rebuilding overwrites edits made in PowerPoint.
 
 Figures for the slides are in [../figures](../figures), one PNG per slide topic:
 
