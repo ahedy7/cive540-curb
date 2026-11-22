@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Curb for Deliveries · Downtown Montréal</title>
+<title>Curb Case Study</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <style>
   :root {
     --paper: #f6f3ec; --sheet: #fbf9f4; --ink: #1d1c1a; --ink2: #5b5850; --rule: #d9d4c7;
     --accent: #b8432f; --blue: #1c5cab;
-    --serif: "Newsreader", Georgia, serif; --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --serif: "Overpass", "Helvetica Neue", Arial, sans-serif; --sans: var(--serif); --mono: var(--serif);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--sans); }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--sans); font-variant-numeric: tabular-nums; }
   .wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
   header { padding: 40px 0 24px; border-bottom: 2px solid var(--ink); }
-  .kicker { font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); display: flex; gap: 18px; flex-wrap: wrap; }
-  h1 { font: 600 clamp(32px, 4.6vw, 56px)/1.04 var(--serif); margin: 18px 0 14px; max-width: 18ch; letter-spacing: -.01em; }
-  .dek { font: 400 19px/1.45 var(--serif); color: var(--ink2); max-width: 62ch; margin: 0; }
+  .kicker { font: 600 14px/1 var(--sans); color: var(--ink2); display: flex; gap: 18px; flex-wrap: wrap; }
+  h1 { font: 800 clamp(32px, 4.6vw, 56px)/1.04 var(--serif); margin: 14px 0 14px; max-width: 18ch; letter-spacing: -.02em; }
+  .dek { font: 400 18px/1.5 var(--sans); color: var(--ink2); max-width: 62ch; margin: 0; }
   .figures { display: grid; grid-template-columns: repeat(3, 1fr) 0.8fr; border-bottom: 1px solid var(--rule); }
   .fig.cost { background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(29,28,26,.035) 6px 7px); }
   .fig.cost b { color: var(--ink2); }
@@ -28,12 +28,12 @@
   .fig { padding: 18px 18px 18px 0; border-right: 1px solid var(--rule); }
   .fig + .fig { padding-left: 18px; }
   .fig:last-child { border-right: 0; }
-  .fig b { display: block; font: 500 clamp(28px, 3.4vw, 42px)/1 var(--mono); letter-spacing: -.02em; }
+  .fig b { display: block; font: 800 clamp(30px, 3.6vw, 46px)/1 var(--sans); letter-spacing: -.02em; }
   .fig span { font-size: 13px; color: var(--ink2); }
   .fig .delta { font: 12px var(--mono); color: var(--blue); min-height: 1.2em; display: block; }
   main { display: grid; grid-template-columns: 330px 1fr; align-items: start; gap: 0; margin: 24px 0 0; border: 1px solid var(--rule); background: var(--sheet); }
   aside { border-right: 1px solid var(--rule); padding: 18px 20px 20px; }
-  .sec { font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
+  .sec { font: 800 13px var(--sans); color: var(--ink2); margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
   .sec:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
   .row { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px; margin: 10px 0 2px; font-size: 13.5px; }
   .row output { font: 500 13px var(--mono); }
@@ -49,14 +49,14 @@
   .mapbox { position: relative; height: 820px; }
   #map { position: absolute; inset: 0; }
   .legend { position: absolute; left: 14px; bottom: 14px; background: rgba(251,249,244,.94); border: 1px solid var(--rule); padding: 10px 12px; font-size: 12px; }
-  .legend h4 { margin: 0 0 6px; font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); }
+  .legend h4 { margin: 0 0 6px; font: 800 12px var(--sans); color: var(--ink2); }
   .ramp { display: flex; gap: 2px; } .ramp i { width: 52px; height: 6px; display: block; }
   .ramp-l { display: flex; justify-content: space-between; gap: 12px; color: var(--ink2); margin-top: 3px; }
   .tabs { position: absolute; top: 14px; left: 14px; z-index: 2; background: var(--sheet); }
   .card { position: absolute; top: 112px; right: 14px; width: 290px; max-height: calc(100% - 140px); overflow: auto; background: var(--sheet); border: 1px solid var(--ink); padding: 14px 16px; z-index: 4; font-size: 13px; }
   .card h3 { font: 600 19px/1.2 var(--serif); margin: 0 24px 2px 0; }
   .card .sub { color: var(--ink2); font-size: 12px; margin: 0 0 10px; }
-  .card h5 { font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); margin: 12px 0 4px; padding-top: 8px; border-top: 1px solid var(--rule); }
+  .card h5 { font: 800 12px var(--sans); color: var(--ink2); margin: 12px 0 4px; padding-top: 8px; border-top: 1px solid var(--rule); }
   .card dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0; }
   .card dt { color: var(--ink2); } .card dd { margin: 0; font-family: var(--mono); text-align: right; }
   .card .close { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: var(--ink2); }
@@ -80,7 +80,7 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="kicker"><span>CIVE 540 · McGill · Fall 2026</span><span>Curb study</span><span>Downtown Montréal</span></div>
+    <div class="kicker"><span>Curb Case Study · CIVE 540</span></div>
     <h1>Where downtown runs out of curb for deliveries</h1>
     <p class="dek">A model of 522 block faces between Sherbrooke and René-Lévesque, Atwater and De Bleury, built from City open data and checked against three mornings of video. Move the settings to test how much curb would close the gap.</p>
   </header>
@@ -146,18 +146,19 @@
   <article>
     <div>
       <h2>What the street showed</h2>
-      <p>We filmed 62 sampled block faces on three weekday mornings and checked every candidate frame by hand. We found 9 double-parking events over 14.2 km of curb driven past.</p>
+      <p>We filmed 62 sampled block faces on three weekday mornings. A vision model flagged frames that might show double parking, and a person checked each one. That confirmed 9 events over 14.2 km of curb.</p>
+      <p>Nine is a floor, not a count. We saw more from the car. The model only flagged 531 of 28,031 frames, so events it called parked or missed were never checked. Most of the footage was on streets outside the sample, and frames near intersections were dropped. Current vision models can find candidates, but they can't yet count double parking on their own.</p>
       <p>Blocks with more businesses had about four times the double parking of quieter blocks. Blocks the model calls short of loading space did not have clearly more.</p>
     </div>
     <div class="caveat">
       <h2>Read the map with care</h2>
-      <p>The shortage map is a model, not a count. Nine events is a small sample, so the test could not rule out a real effect of curb supply. A plain count of businesses predicted double parking as well as the full model. Treat the map as a way to compare blocks and test ideas, not as a measured truth.</p>
+      <p>The shortage map is a model, not a count. Nine confirmed events is a small sample, so the test could not rule out a real effect of curb supply. A plain count of businesses predicted double parking as well as the full model. Treat the map as a way to compare blocks and test ideas, not as a measured truth.</p>
     </div>
   </article>
 
   <figure>
     <img src="img/examples.png" alt="Three video frames: a box truck double parked on De Maisonneuve, a pickup, trailer and loader in the lane on Sainte-Catherine, and a box truck stopped in the lane on Crescent" loading="lazy">
-    <figcaption>Three of the nine events, from the cameras on the car. Plates, people and company names are blurred.</figcaption>
+    <figcaption>Three of the confirmed events, from the cameras on the car. Plates, people and company names are blurred.</figcaption>
   </figure>
 
   <footer>Data: Ville de Montréal open data and Agence de mobilité durable (CC BY 4.0). Basemap © CARTO, © OpenStreetMap contributors. Code and method: github.com/ahedy7/cive540-curb. Work in progress, Nov 2026.</footer>
