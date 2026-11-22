@@ -4,7 +4,9 @@ CIVE 540 term project, McGill, Fall 2026. Where does downtown Montréal lack loa
 
 Study area: Sherbrooke St W (north), René-Lévesque Blvd W (south), Atwater Ave (west), De Bleury St (east).
 
-Work in progress. Full documentation, reproduction steps and accuracy results will be added when the analysis is done.
+Website: https://ahedy7.github.io/cive540-curb/ (an interactive map of the loading model: change the curb or the deliveries and see the shortage move).
+
+Work in progress. Full documentation and accuracy results will be added when the analysis is done.
 
 ## Pipeline so far
 
@@ -33,7 +35,8 @@ python pipeline/review_list.py --wide         # double-parking candidates for hu
 python analysis/occupancy.py        # how full the parked curb is, from the side cameras
 python analysis/double_parking.py   # reviewed frames -> events per block, and the test of the loading model
 python analysis/figures.py          # slide and report figures -> figures/
-python pipeline/blur_examples.py    # blurred example frames -> figures/frames/, figures/examples.png
+python pipeline/blur_examples.py    # blurred frames -> figures/frames/, figures/examples.png, figures/unsampled.png
+python analysis/web_data.py         # data for the website -> docs/data/
 ```
 
 ## To validate with field notes
@@ -47,6 +50,14 @@ The loading model (`analysis/loading.py`) is built on literature values and two 
 - [ ] Check faces with no stopping all day (east Sainte-Catherine). The model assumes trucks there use the opposite side, but they probably use the cross streets.
 - [x] Confirm the flagged rates in `analysis/delivery_rates.csv` (hotels, offices) and leaving shopping-centre units off the curb. Confirmed Nov 18.
 
+## What the video found
+
+9 confirmed double-parking events (11 vehicles) on 7 of 31 sampled street blocks, over 14.2 km of curb. Blocks with above-median business density had about 4 times the rate of the rest (1.04 vs 0.27 events per km). The modelled loading shortage showed no clear link, but with 9 events the test had little power (20% for a 2-fold effect).
+
+The 9 is a floor, not a count of all double parking seen. Each step narrowed what a person checked: 28,031 frames, 5,988 on sampled faces, 3,789 away from intersections, 2,119 sent to the vision model, 531 flagged, 45 confirmed. About 9 in 10 flags were false alarms, and the miss rate is not measured yet. Blocks outside the sample were never reviewed. One of them, De Maisonneuve between Drummond and Stanley (south side, no stopping at any time), had a beverage trailer unloading kegs at 9:10 and a grocery truck with cones out at 10:03 on the same Wednesday (`figures/unsampled.png`). The 9 stays the number for the test, since sampled blocks are compared on equal footing. A full-footage count is planned for the report.
+
+Current vision models find candidates well enough to cut 28,000 frames to about 500, but cannot count double parking on their own. A person has to check each flag.
+
 ## Video status
 
 - [x] Three drives filmed. Monday had no GPS log and is positioned from a route log (median error 13 m along the street, checked on clips that have GPS).
@@ -54,6 +65,8 @@ The loading model (`analysis/loading.py`) is built on literature values and two 
 - [x] Double-parking review, batch 1 (318 frames, Wednesday and Friday).
 - [x] Double-parking review, batch 2 (213 frames, Monday and early Friday).
 - [ ] Hand labels for the first 100 frames of the validation sample, to score the vision model.
+- [ ] Miss rate of the double-parking filter: hand-check about 300 unflagged frames on sampled faces.
+- [ ] Full-footage double-parking count (vision model on all frames, about $10 to $20, then human review). After the Nov 25 talk.
 - [x] Double-parking events per street block, and the model (`analysis/double_parking.py`).
 
 ## Data

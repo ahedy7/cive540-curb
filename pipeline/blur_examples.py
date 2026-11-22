@@ -6,7 +6,8 @@ hand after looking at each frame: licence plates, people, and company names on v
 double parking (a slide about violations should not name an operator). YOLO11 also blurs every
 person it finds, as a safety net. Check every output by eye before publishing.
 
-Output: figures/frames/<frame_id>.jpg and figures/examples.png (the frames side by side).
+Output: figures/frames/<frame_id>.jpg, figures/examples.png (three of the confirmed events) and
+figures/unsampled.png (one block outside the sample, to show what the sample count leaves out).
 
 Usage:
     python pipeline/blur_examples.py
@@ -43,6 +44,19 @@ EXAMPLES = {
                              (1160, 715, 1210, 790)]),  # pedestrian
 }
 
+# De Maisonneuve, Drummond to Stanley, south side: no stopping at any time (sign AD-TT). Not a
+# sampled face, so never sent to the VLM or reviewed, and not in the 9 events
+UNSAMPLED = {
+    "20261111_L_1_000107": ("09:10. Beverage trailer unloading kegs, worker with a dolly",
+                            [(240, 0, 545, 170),        # company name on the trailer
+                             (995, 300, 1090, 410),     # grocery truck ahead, ad and plate
+                             (1135, 390, 1185, 415)]),  # van plate
+    "20261111_L_2_000725": ("10:03. Grocery delivery truck, cones out, same curb",
+                            [(755, 200, 955, 325),      # company name and web address
+                             (830, 370, 875, 398),      # truck plate
+                             (1220, 398, 1280, 432)]),  # car plate
+}
+
 
 def blur(img, boxes):
     h, w = img.shape[:2]
@@ -54,28 +68,38 @@ def blur(img, boxes):
     return img
 
 
-def main():
-    OUT.mkdir(parents=True, exist_ok=True)
-    paths = gpd.read_file(DERIVED / "frames.gpkg", ignore_geometry=True).set_index("frame_id").path
-    yolo = YOLO(str(MODEL))   # same weights as the pre-filter
+def render(examples, yolo, paths):
     done = []
-    for fid, (caption, boxes) in EXAMPLES.items():
+    for fid, (caption, boxes) in examples.items():
         img = cv2.imread(str(ROOT / paths[fid]))
         people = [tuple(map(int, b)) for b in yolo(img, classes=[0], conf=0.25, verbose=False)[0].boxes.xyxy.tolist()]
         img = blur(img, boxes + people)
         cv2.imwrite(str(OUT / f"{fid}.jpg"), img, [cv2.IMWRITE_JPEG_QUALITY, 88])
         done.append((fid, caption, img))
         print(f"-> figures/frames/{fid}.jpg  ({len(boxes)} hand boxes, {len(people)} people found)")
+    return done
 
-    fig, axes = plt.subplots(1, 3, figsize=(16, 4.2), facecolor="#fcfcfb")
+
+def panel(done, out, note, size):
+    fig, axes = plt.subplots(1, len(done), figsize=size, facecolor="#fcfcfb")
     for ax, (fid, caption, img) in zip(axes, done):
         ax.imshow(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), aspect="equal")
         ax.set_title(caption, fontsize=9.5, color="#0b0b0b", loc="left", wrap=True)
         ax.axis("off")
-    fig.text(0.01, 0.02, "Plates, people and company names blurred.", fontsize=8.5, color="#8a8984")
+    fig.text(0.01, 0.02, note, fontsize=8.5, color="#8a8984")
     fig.subplots_adjust(left=0.01, right=0.99, top=0.88, bottom=0.07, wspace=0.03)
-    fig.savefig(ROOT / "figures" / "examples.png", dpi=160)
-    print("-> figures/examples.png")
+    fig.savefig(ROOT / "figures" / out, dpi=160)
+    print(f"-> figures/{out}")
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    paths = gpd.read_file(DERIVED / "frames.gpkg", ignore_geometry=True).set_index("frame_id").path
+    yolo = YOLO(str(MODEL))   # same weights as the pre-filter
+    panel(render(EXAMPLES, yolo, paths), "examples.png", "Plates, people and company names blurred.", (16, 4.2))
+    panel(render(UNSAMPLED, yolo, paths), "unsampled.png",
+          "De Maisonneuve, Drummond to Stanley, south side, Nov 11 (left camera). No stopping at any time. "
+          "Not a sampled block, so not in the 9 events. Plates, people and company names blurred.", (12, 4.0))
 
 
 if __name__ == "__main__":
