@@ -1,214 +1,259 @@
-// First-pass deck for the Nov 25 talk, built from the story doc and the figures in ../figures.
-// Edit the .pptx directly from here on, or change this script and rebuild:
+// Deck for the Nov 25 talk (10 to 15 min): 13 slides plus 3 backup slides for questions.
+// Built from the story doc and the figures. presentation/img/ holds the figures with their
+// own headline cropped off, since each slide title already states the finding.
+// Rebuilding overwrites edits made in PowerPoint:
 //   NODE_PATH=<dir with pptxgenjs> node presentation/build_deck.js
 const path = require("path");
 const pptxgen = require("pptxgenjs");
 
+const IMG = path.join(__dirname, "img");
 const FIG = path.join(__dirname, "..", "figures");
 const OUT = path.join(__dirname, "curb_presentation.pptx");
 
-// colours from the website: ink, curb red, blue, figure background
-const INK = "1D1C1A", MUTED = "5B5850", RED = "B8432F", BLUE = "1C5CAB", PAPER = "FCFCFB", RULE = "D9D4C7";
-const FONT = "Arial";
+// Franklin Gothic ships with Office on Mac and Windows, so the deck looks the same everywhere
+const HEAD = "Franklin Gothic Demi", BODY = "Franklin Gothic Book";
+const INK = "1D1C1A", MUTED = "6B675E", RED = "B8432F", BLUE = "1C5CAB", PAPER = "FCFCFB", RULE = "D9D4C7", TINT = "F0EFEC";
+const MAP_RATIO = 2400 / 970;   // cropped figures
 
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE";   // 13.33 x 7.5 in
 pres.title = "Where downtown Montréal runs out of curb for deliveries";
-pres.theme = { headFontFace: FONT, bodyFontFace: FONT };
+pres.theme = { headFontFace: HEAD, bodyFontFace: BODY };
 
 pres.defineSlideMaster({
   title: "CONTENT", background: { color: PAPER },
-  objects: [{ text: { text: "Curb Case Study · CIVE 540", options: { x: 0.6, y: 7.0, w: 6, h: 0.3, fontSize: 10, color: MUTED, fontFace: FONT } } }],
-  slideNumber: { x: 12.3, y: 7.0, w: 0.5, h: 0.3, fontSize: 10, color: MUTED, fontFace: FONT },
+  objects: [{ text: { text: "Curb Case Study, CIVE 540", options: { x: 0.6, y: 7.05, w: 6, h: 0.25, fontSize: 10, color: MUTED, fontFace: BODY } } }],
+  slideNumber: { x: 12.3, y: 7.05, w: 0.5, h: 0.25, fontSize: 10, color: MUTED, fontFace: BODY },
 });
-pres.defineSlideMaster({ title: "DARK", background: { color: INK } });
 
-const T = (o) => ({ isTextBox: true, fontFace: FONT, margin: 0, ...o });
+const T = (o) => ({ isTextBox: true, fontFace: BODY, margin: 0, color: INK, ...o });
+const title = (s, t) => s.addText(t, T({ x: 0.6, y: 0.45, w: 12.1, h: 0.9, fontSize: 28, fontFace: HEAD, valign: "top" }));
 
-// kicker + title, same place on every content slide
-function header(s, kicker, title) {
-  s.addText(kicker.toUpperCase(), T({ x: 0.6, y: 0.35, w: 12, h: 0.3, fontSize: 12, bold: true, color: RED, charSpacing: 1 }));
-  if (title) s.addText(title, T({ x: 0.6, y: 0.7, w: 12.1, h: 0.8, fontSize: 32, bold: true, color: INK }));
-}
-
-// a figure that carries its own headline: kicker only, figure large, one takeaway line under it
-function figureSlide(kicker, file, takeaway, notes) {
+// map or chart across the slide, with one line under it
+function figure(file, head, line, notes) {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, kicker);
-  const w = 12.1, h = w / (2400 / 1120);
-  s.addImage({ path: path.join(FIG, file), x: 0.6, y: 0.75, w, h });
-  s.addText(takeaway, T({ x: 0.6, y: 0.75 + h + 0.05, w: 12.1, h: 0.4, fontSize: 16, bold: true, color: INK }));
+  title(s, head);
+  const w = 12.1, h = w / MAP_RATIO;
+  s.addImage({ path: path.join(IMG, file), x: 0.6, y: 1.45, w, h });
+  if (line) s.addText(line, T({ x: 0.6, y: 1.45 + h + 0.12, w: 12.1, h: 0.45, fontSize: 15, color: MUTED }));
   s.addNotes(notes);
   return s;
 }
 
+// table helpers
+const cell = (t, o = {}) => ({ text: t, options: { fontFace: BODY, fontSize: 15, color: INK, valign: "middle", ...o } });
+const headRow = (cols, aligns) => cols.map((c, i) => cell(c, { fontFace: HEAD, fontSize: 13, color: MUTED, align: aligns[i] }));
+const tableOpts = (y, colW) => ({ x: 0.6, y, w: 12.1, colW, rowH: 0.5, border: { type: "solid", pt: 0.5, color: RULE } });
+
 // 1. Title
 {
-  const s = pres.addSlide({ masterName: "DARK" });
-  s.addText("CURB CASE STUDY · CIVE 540", T({ x: 0.6, y: 0.8, w: 6, h: 0.3, fontSize: 12, bold: true, color: "E9A093", charSpacing: 1 }));
-  s.addText("Where downtown Montréal runs out of curb for deliveries", T({ x: 0.6, y: 1.3, w: 5.4, h: 2.6, fontSize: 40, bold: true, color: "FFFFFF", valign: "top" }));
-  s.addText("Curb supply from City data, delivery demand from businesses, and three mornings of video", T({ x: 0.6, y: 4.1, w: 5.2, h: 0.9, fontSize: 16, color: "C9C5B8", valign: "top" }));
-  s.addText("Arvin Hedayat · Peter Goudis\nMcGill, Nov 25, 2026", T({ x: 0.6, y: 5.9, w: 5.2, h: 0.7, fontSize: 14, color: "C9C5B8" }));
-  s.addImage({ path: path.join(FIG, "study_area.png"), x: 6.3, y: 2.1, w: 6.6, h: 6.6 / (2400 / 1120) });
-  s.addNotes("Downtown between Sherbrooke, René-Lévesque, Atwater and De Bleury. 522 block faces, 49 km of curb. The map shows the 62 faces we filmed.");
+  const s = pres.addSlide({ masterName: "CONTENT" });
+  s.addText("Where downtown Montréal runs out of curb for deliveries", T({ x: 0.6, y: 0.9, w: 5.6, h: 2.4, fontSize: 40, fontFace: HEAD, valign: "top" }));
+  s.addText("A model of curb supply and delivery demand on 522 block faces, tested against three mornings of video",
+    T({ x: 0.6, y: 3.4, w: 5.6, h: 1.0, fontSize: 17, color: MUTED, valign: "top" }));
+  s.addText("Arvin Hedayat and Peter Goudis\nCIVE 540, McGill, November 25, 2026", T({ x: 0.6, y: 5.6, w: 5.6, h: 0.8, fontSize: 14, color: MUTED }));
+  s.addImage({ path: path.join(IMG, "study_area.png"), x: 6.6, y: 2.0, w: 6.3, h: 6.3 / MAP_RATIO });
+  s.addText("Sherbrooke to René-Lévesque, Atwater to De Bleury. Blue: the 62 faces we filmed. Red: double parking seen.",
+    T({ x: 6.6, y: 2.0 + 6.3 / MAP_RATIO + 0.1, w: 6.3, h: 0.5, fontSize: 11, color: MUTED }));
+  s.addNotes("Downtown between Sherbrooke, René-Lévesque, Atwater and De Bleury. 522 block faces, 49 km of curb.");
 }
 
-// 2. The problem
+// 2. The answer first
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, "The problem", "Delivery trucks have nowhere legal to stop");
-  s.addImage({ path: path.join(FIG, "examples.png"), x: 0.6, y: 1.65, w: 12.1, h: 12.1 / (2560 / 672) });
-  const cols = [
-    ["Lanes get blocked", "Trucks double park in traffic lanes, bike lanes and bus stops."],
-    ["Curb data is scarce", "The City knows its signs, not what happens at the curb. Surveys are costly."],
-    ["Hard to manage blind", "Without a measure of demand and behaviour, loading zones are placed by guesswork."],
+  title(s, "Double parking follows commercial activity. City curb records don't explain it.");
+  const rows = [
+    ["What we asked", "Where does downtown lack loading space, does that predict double parking, and how much curb would fix it?"],
+    ["What we did", "Modelled curb supply from 3,315 City signs and 2,354 paid spaces, and deliveries from 1,287 businesses. Filmed 3 weekday mornings and checked every flagged frame by hand."],
+    ["What we found", "Busy commercial blocks had about 4 times the double parking of quiet ones (p < 0.001). Blocks the model calls short of loading space did not have clearly more."],
+    ["What it means", "Adding loading zones alone may not fix double parking. When and how deliveries arrive matters too. The method, cheap video plus a human check, is the part others can reuse."],
   ];
-  cols.forEach(([h, b], i) => {
-    const x = 0.6 + i * 4.15;
-    s.addText(h, T({ x, y: 5.15, w: 3.8, h: 0.4, fontSize: 18, bold: true, color: INK }));
-    s.addText(b, T({ x, y: 5.6, w: 3.8, h: 1.0, fontSize: 14, color: MUTED, valign: "top" }));
+  rows.forEach(([h, b], i) => {
+    const y = 1.75 + i * 1.25;
+    s.addText(h, T({ x: 0.6, y, w: 2.6, h: 1.0, fontSize: 17, fontFace: HEAD, color: i === 2 ? RED : MUTED, valign: "top" }));
+    s.addText(b, T({ x: 3.3, y, w: 9.4, h: 1.0, fontSize: 18, valign: "top" }));
   });
-  s.addNotes("Three of the double-parking events from our cameras. Plates, people and company names are blurred.");
+  s.addNotes("Lead with the finding. Then show how we got it. Say 'a pilot with 9 confirmed events' early, so nobody thinks we oversell.");
 }
 
-// 3. Question
+// 3. Method
+figure("pipeline.png", "Free City data for the model, two phones and a human check for the street",
+  "Every box is a script in the public repo. Total vision-model cost: about $3.80.",
+  "Top row: City open data to a loading model per block face. Bottom row: video to a hand-checked count of double parking. The test compares the two per street block.");
+
+// 4. The model
+figure("shortage.png", "The model says 116 block faces lack loading space at the morning peak",
+  "Erlang B queueing per street block: the space needed so fewer than 10% of trucks find it full. 92 to 118 faces across demand scenarios.",
+  "Usable for a delivery: loading zones, short-term spots and the empty share of parking (30%, from our video). Signed loading covers only 40 of 522 faces. About 195 trucks a morning find no space under the high scenario. Supply and demand maps are in the backup slides.");
+
+// 5. Video
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, "Our question", "Three questions, one block face at a time");
-  const qs = ["Where does downtown lack loading space?", "Does that predict double parking?", "How much curb would fix it?"];
-  qs.forEach((q, i) => {
-    const y = 2.0 + i * 1.45;
-    s.addShape(pres.shapes.OVAL, { x: 0.6, y, w: 0.9, h: 0.9, fill: { color: i === 1 ? RED : INK } });
-    s.addText(String(i + 1), T({ x: 0.6, y, w: 0.9, h: 0.9, fontSize: 28, bold: true, color: "FFFFFF", align: "center", valign: "middle" }));
-    s.addText(q, T({ x: 1.8, y, w: 8, h: 0.9, fontSize: 28, color: INK, valign: "middle" }));
-  });
-  s.addText("Block face = one side of a street between two intersections. 522 in the study area.", T({ x: 0.6, y: 6.35, w: 12, h: 0.4, fontSize: 14, color: MUTED }));
-  s.addNotes("Question 2 is the test. It is the one the video answers, and where the honest result lives.");
-}
-
-// 4 to 7. Method and model maps
-figureSlide("Method", "pipeline.png",
-  "Free City data for supply and demand. Two phones, an AI that flags frames, a person who checks each one.",
-  "Every step is a script in the public repo. The vision model (Claude Haiku) only flags candidates. A person confirms every event.");
-figureSlide("Curb supply", "supply.png",
-  "Most curb is parking. Signed loading zones cover only 40 of 522 block faces.",
-  "Built from 3,315 City parking signs and 2,354 paid spaces, per half hour. Usable for a delivery: loading, short-term, and the empty share of parking (30%, from our video).");
-figureSlide("Delivery demand", "demand.png",
-  "1,287 businesses get 970 to 1,919 deliveries a weekday, depending on the published rates used.",
-  "Low scenario: Sánchez-Díaz (2017). High: Holguín-Veras et al. (2011). Peak hour 9 to 10 am.");
-figureSlide("Modelled shortage", "shortage.png",
-  "116 faces short, 1.5 km of loading curb missing, about 195 trucks a morning find no space.",
-  "Erlang B queueing model per street block: the space needed so fewer than 10% of trucks find it full. This is a model, not an observation. The next slides test it.");
-
-// 8. Video funnel
-{
-  const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, "What the video saw", "From 28,000 frames to 9 confirmed events");
-  const steps = [["28,031", "frames, 3 mornings"], ["5,988", "on the 62 sampled faces"], ["2,119", "sent to the vision model"],
-                 ["531", "flagged as possible double parking"], ["45", "confirmed by hand"], ["9", "events (11 vehicles)"]];
+  title(s, "We filmed 28,000 frames and confirmed 9 double-parking events by hand");
+  const steps = [["28,031", "frames, 3 mornings, 1 a second"], ["5,988", "on the 62 sampled faces"], ["2,119", "read by the vision model"],
+                 ["531", "flagged as possible double parking"], ["45", "confirmed by hand"], ["9", "events, 11 vehicles"]];
   steps.forEach(([n, l], i) => {
     const x = 0.6 + i * 2.05, last = i === steps.length - 1;
-    s.addShape(pres.shapes.RECTANGLE, { x, y: 2.0, w: 1.85, h: 2.3, fill: { color: last ? RED : "F0EFEC" }, line: { color: last ? RED : "F0EFEC" } });
-    s.addText(n, T({ x: x + 0.15, y: 2.25, w: 1.6, h: 0.8, fontSize: 30, bold: true, color: last ? "FFFFFF" : INK }));
-    s.addText(l, T({ x: x + 0.15, y: 3.1, w: 1.6, h: 1.0, fontSize: 14, color: last ? "FFFFFF" : MUTED, valign: "top" }));
+    s.addShape(pres.shapes.RECTANGLE, { x, y: 1.75, w: 1.85, h: 2.1, fill: { color: last ? INK : TINT }, line: { color: last ? INK : TINT } });
+    s.addText(n, T({ x: x + 0.18, y: 1.95, w: 1.55, h: 0.7, fontSize: 30, fontFace: HEAD, color: last ? "FFFFFF" : INK }));
+    s.addText(l, T({ x: x + 0.18, y: 2.75, w: 1.55, h: 1.0, fontSize: 14, color: last ? "E6E3DC" : MUTED, valign: "top" }));
   });
   s.addText([
-    { text: "About 9 in 10 flags were false alarms: ", options: { bold: true, color: INK } },
-    { text: "legally parked vans, traffic queues, garbage pickup. Vision models can narrow the search, but they cannot count double parking on their own yet.", options: { color: MUTED } },
-  ], T({ x: 0.6, y: 4.8, w: 12.1, h: 0.8, fontSize: 16 }));
-  s.addText("Events = frames on the same block within 60 s. The same truck on another block, or on the next loop, counts again.", T({ x: 0.6, y: 5.8, w: 12.1, h: 0.4, fontSize: 14, color: MUTED }));
-  s.addNotes("One frame a second, so driving past one truck gives several frames. Frame counts measure how long we were next to a truck, not how many trucks there were.");
+    { text: "The AI narrows the search but can't count. ", options: { fontFace: HEAD } },
+    { text: "About 9 in 10 of its flags were false alarms: legally parked vans, traffic queues, garbage pickup. One photo can't tell a truck stopped in the lane from one waiting at a light. A person checked every flag.", options: {} },
+  ], T({ x: 0.6, y: 4.3, w: 12.1, h: 1.0, fontSize: 17, valign: "top" }));
+  s.addText("An event is a vehicle seen on the same block within 60 seconds. The same truck on another block, or on the next loop, counts again.",
+    T({ x: 0.6, y: 5.6, w: 12.1, h: 0.5, fontSize: 14, color: MUTED }));
+  s.addNotes("One frame a second, so passing one truck gives several frames. Frame counts measure how long we were beside a truck, not how many trucks there were.");
 }
 
-// 9. Unsampled block
+// 6. Nine is a floor
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, "Nine is a floor", "One block we didn't sample, one Wednesday morning");
-  s.addImage({ path: path.join(FIG, "unsampled.png"), x: 0.6, y: 1.6, w: 12.1, h: 12.1 / 3 });
+  title(s, "Nine is a floor. Blocks outside the sample had plenty more.");
+  s.addImage({ path: path.join(FIG, "unsampled.png"), x: 0.6, y: 1.45, w: 12.1, h: 12.1 / 3 });
   s.addText([
-    { text: "De Maisonneuve, Drummond to Stanley. No stopping at any time. ", options: { bold: true, color: INK } },
-    { text: "Keg delivery at 9:10, grocery truck at 10:03. Not in the 9, because this block was not in the sample. We keep the 9 for the test, so sampled blocks stay comparable.", options: { color: MUTED } },
-  ], T({ x: 0.6, y: 5.75, w: 12.1, h: 0.9, fontSize: 16, valign: "top" }));
-  s.addNotes("We saw far more double parking from the car than 9. Most of the footage is on blocks outside the sample, which were never reviewed. A full count over all footage is planned for the report.");
+    { text: "De Maisonneuve, Drummond to Stanley, Wednesday. No stopping at any time. ", options: { fontFace: HEAD } },
+    { text: "A keg delivery at 9:10, a grocery truck at 10:03. Neither is in the 9: this block was not sampled, so it was never reviewed. We keep the 9 for the test so sampled blocks stay comparable.", options: {} },
+  ], T({ x: 0.6, y: 5.7, w: 12.1, h: 1.0, fontSize: 16, valign: "top" }));
+  s.addNotes("We saw far more double parking from the car than 9. Most footage is on unsampled blocks. A count over all footage is planned for the report.");
 }
 
-// 10. The test
-figureSlide("The test", "test.png",
-  "Double business density, 2.07 times the double parking (p < 0.001). Shortage: no clear link (p = 0.36).",
-  "Poisson regression per street block, offset by curb filmed, robust errors, one predictor at a time. Deliveries per doubling: 1.52 (p = 0.010). Trucks that find no space: 1.33 (p = 0.14).");
+// 7. The test, picture
+figure("test.png", "Busy blocks had 4 times the double parking. Blocks the model calls short did not have clearly more.",
+  "Events per km of curb filmed, exact 95% Poisson intervals. 31 street blocks, 14.2 km of curb.",
+  "Left: blocks split at the median business density, 1.04 vs 0.27 events per km. Right: blocks split by the model's shortage verdict, 0.85 vs 0.52, with wide overlapping intervals.");
 
-// 11. Caveats
+// 8. The test, numbers
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, "What the test can and can't say", "A pilot result, not a validated model");
-  const stats = [
-    ["9", "events", "A small sample, and a floor. Significant for demand, but resting on few events."],
-    ["20%", "power", "Chance of detecting a real 2-fold supply effect. \"Not significant\" means we could not tell, not \"no effect\"."],
-    ["0.95", "correlation", "Between modelled deliveries and a plain business count. The count predicts as well as our model."],
-  ];
-  stats.forEach(([n, u, b], i) => {
-    const x = 0.6 + i * 4.15;
-    s.addText(n, T({ x, y: 1.9, w: 3.8, h: 1.2, fontSize: 66, bold: true, color: i === 1 ? RED : INK }));
-    s.addText(u, T({ x, y: 3.1, w: 3.8, h: 0.4, fontSize: 18, bold: true, color: MUTED }));
-    s.addText(b, T({ x, y: 3.6, w: 3.7, h: 1.4, fontSize: 15, color: INK, valign: "top" }));
-  });
-  s.addText("Also: 7 of 9 events on Wednesday. Only flagged frames were reviewed, so the miss rate is not known yet.", T({ x: 0.6, y: 5.8, w: 12.1, h: 0.5, fontSize: 14, color: MUTED }));
-  s.addNotes("4 predictors tested. Deliveries p = 0.010 still clears a Bonferroni cut of 0.0125. The trucks-with-no-space test was added after the first result, so it is exploratory.");
-}
-
-// 12. Policy, numbers from the website model (high demand, 13.4 min, 7 to 11)
-{
-  const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, "What would help", "Timing deliveries does more than adding curb");
+  title(s, "Demand predicts double parking. The supply side does not.");
+  const A = ["left", "right", "right", "right", "left"];
   const rows = [
-    ["Today", "195", "116", "0", "$0"],
-    ["1 parking space to loading on each short face", "177", "98", "38", "≈ $205k"],
-    ["30% of deliveries moved off-peak", "128", "106", "0", "$0"],
-    ["Both, plus 10% on cargo bikes", "103", "88", "38", "≈ $205k"],
+    ["Businesses per 100 m, per doubling", "2.07", "1.45 to 2.96", "< 0.001", "Demand: yes"],
+    ["Modelled deliveries a day, per doubling", "1.52", "1.10 to 2.08", "0.010", "Demand: yes"],
+    ["Trucks that find no space, per doubling", "1.33", "0.91 to 1.93", "0.14", "Supply: not detected"],
+    ["Shortage index, per +0.1", "1.04", "0.96 to 1.12", "0.36", "Supply: not detected"],
+    ["Chance a truck finds no space, per +0.1", "1.02", "0.89 to 1.16", "0.80", "Supply: not detected"],
   ];
-  const head = ["Scenario, 7 to 11 am", "Trucks with no space", "Faces short", "Parking spaces lost", "Parking revenue lost a year"];
-  const cell = (t, o = {}) => ({ text: t, options: { fontFace: FONT, fontSize: 15, color: INK, valign: "middle", ...o } });
-  s.addTable([head.map((h, i) => cell(h, { bold: true, color: MUTED, fontSize: 13, align: i ? "right" : "left" })),
-              ...rows.map((r, k) => r.map((t, i) => cell(t, { align: i ? "right" : "left", bold: i === 1, color: k === 2 && i === 1 ? RED : INK })))],
-    { x: 0.6, y: 1.8, w: 12.1, colW: [5.0, 1.8, 1.5, 1.8, 2.0], rowH: 0.6, border: { type: "solid", pt: 0.75, color: RULE } });
-  s.addText("Off-peak and cargo bikes depend on businesses changing when they receive goods. New York's off-hour delivery program paid receivers to do it. Enforcement matters too: 9 in 10 of the vehicles our AI flagged were legally parked.",
-    T({ x: 0.6, y: 5.1, w: 12.1, h: 1.0, fontSize: 15, color: MUTED, valign: "top" }));
-  s.addNotes("Revenue: $4.25 an hour, 11 paid hours lost a weekday, 70% occupied, 250 weekdays. Probably an overestimate, since drivers often pay at the next meter. The off-peak slider removes deliveries from the window. It does not model the cost to businesses.");
+  s.addTable([headRow(["Predictor", "Rate ratio", "95% CI", "p", ""], A),
+              ...rows.map((r, k) => r.map((t, i) => cell(t, { align: A[i], fontFace: k < 2 && i < 4 ? HEAD : BODY, color: i === 4 ? (k < 2 ? BLUE : RED) : INK })))],
+    tableOpts(1.6, [5.0, 1.5, 2.0, 1.2, 2.4]));
+  s.addText([
+    { text: "With both in one model, ", options: {} },
+    { text: "deliveries stay at 1.51 (p = 0.016) and the shortage drops to 1.03 (CI 0.69 to 1.54). ", options: { fontFace: HEAD } },
+    { text: "Same pattern in all 4 demand and stop-length scenarios.", options: {} },
+  ], T({ x: 0.6, y: 4.95, w: 12.1, h: 0.6, fontSize: 16 }));
+  s.addText("Poisson regression per street block, events offset by curb filmed, robust standard errors, one predictor at a time. High demand, 13.4 min stop.",
+    T({ x: 0.6, y: 5.75, w: 12.1, h: 0.5, fontSize: 13, color: MUTED }));
+  s.addNotes("Rate ratio 2.07: doubling the businesses per 100 m roughly doubles the double parking. The supply rows all sit near 1 with intervals that cross 1.");
 }
 
-// 13. Website
+// 9. Why the shortage misses
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, "Try it", "An interactive map of the model");
-  s.addImage({ path: path.join(FIG, "website.png"), x: 0.6, y: 1.7, w: 4.9 * 1400 / 1100, h: 4.9 });
-  const items = ["Pick a time of day and demand scenario", "Turn parking into loading, on short faces or everywhere", "Move deliveries off-peak or to cargo bikes", "Click a block for its curb, deliveries and what we filmed"];
-  s.addText(items.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < items.length - 1 } })),
-    T({ x: 7.1, y: 1.9, w: 5.6, h: 2.8, fontSize: 18, color: INK, paraSpaceAfter: 10, valign: "top" }));
-  s.addText("ahedy7.github.io/cive540-curb", T({ x: 7.1, y: 5.2, w: 5.6, h: 0.5, fontSize: 20, bold: true, color: BLUE, hyperlink: { url: "https://ahedy7.github.io/cive540-curb/" } }));
-  s.addText("Code and method: github.com/ahedy7/cive540-curb", T({ x: 7.1, y: 5.75, w: 5.6, h: 0.4, fontSize: 14, color: MUTED }));
-  s.addNotes("Live demo if there is time: click Sainte-Catherine between Metcalfe and Mansfield. The model says about right, but we filmed 2 double-parking events there.");
+  title(s, "The shortage misses because drivers stop at the door, not where the curb is free");
+  const A = ["left", "right", "right", "left", "right"];
+  const rows = [
+    ["Crescent, De Maisonneuve to Sherbrooke", "67", "82 vs 50", "Enough", "1"],
+    ["Guy, Lincoln to Sherbrooke", "21", "51 vs 30", "Enough", "1"],
+    ["Sainte-Catherine, Metcalfe to Mansfield", "16", "33 vs 30", "About right", "2"],
+    ["De Maisonneuve, Stanley to Peel", "23", "1 vs 30", "Very short", "1"],
+    ["De Maisonneuve, Pierce to Guy", "12", "0 vs 20", "Very short", "0"],
+  ];
+  s.addTable([headRow(["Street block", "Deliveries a day", "Usable vs needed (m)", "Model says", "Events filmed"], A),
+              ...rows.map((r) => r.map((t, i) => cell(t, { align: A[i], color: i === 3 ? (t.startsWith("Very") ? RED : BLUE) : INK })))],
+    tableOpts(1.6, [4.6, 1.8, 2.3, 1.7, 1.7]));
+  s.addText("Three blocks with enough curb on paper still had double parking. One block with no usable curb had none. A free space half a block away doesn't help a driver with a dolly of kegs. Trucks on blocks with no curb likely use alleys, building docks or the cross street.",
+    T({ x: 0.6, y: 4.95, w: 12.1, h: 1.2, fontSize: 17, valign: "top" }));
+  s.addNotes("Stanley to Peel is the one block where the model and the street agree. Usable = loading + short-term + 30% of parking, both sides of the block.");
 }
 
-// 14. Next steps
+// 10. How sure
 {
-  const s = pres.addSlide({ masterName: "DARK" });
-  s.addText("NEXT STEPS", T({ x: 0.6, y: 0.6, w: 6, h: 0.3, fontSize: 12, bold: true, color: "E9A093", charSpacing: 1 }));
-  s.addText("What would make this a real answer", T({ x: 0.6, y: 1.0, w: 12, h: 0.8, fontSize: 36, bold: true, color: "FFFFFF" }));
-  const steps = [
-    ["Count all the footage", "Run the vision model on every frame, not just the sample."],
-    ["Measure the AI", "Hand labels to score it, and a check of unflagged frames for misses."],
-    ["More mornings", "Same 62 faces. More events is the cheapest way to more power."],
-    ["City data", "The Agence's curb inventory and parking transactions."],
-    ["Before and after", "Film a block before and after the City adds a loading zone."],
+  const s = pres.addSlide({ masterName: "CONTENT" });
+  title(s, "A pilot result: the demand effect holds up, the supply test was underpowered");
+  const col = (x, h, items, color) => {
+    s.addText(h, T({ x, y: 1.6, w: 5.8, h: 0.5, fontSize: 19, fontFace: HEAD, color }));
+    s.addText(items.map((t, i) => ({ text: t, options: { bullet: { indent: 18 }, breakLine: i < items.length - 1 } })),
+      T({ x, y: 2.2, w: 5.8, h: 4.2, fontSize: 16, paraSpaceAfter: 9, valign: "top" }));
+  };
+  col(0.6, "What holds", [
+    "Deliveries p = 0.010 (high demand) and 0.003 (low) clear a Bonferroni cut of 0.0125 for 4 predictors.",
+    "Commercial density was in the plan before filming. The demand test was not chosen after the fact.",
+    "Same direction in all 4 demand and stop-length scenarios.",
+    "Dropping the 3 half-on-sidewalk events: 1.50 to 1.55, p 0.02 to 0.06. Weaker, same direction.",
+  ], BLUE);
+  col(6.9, "What we can't say", [
+    "9 events. A real 2-fold supply effect would reach p < 0.05 only 20% of the time, a 3-fold one 39%. \"Not significant\" means we could not tell.",
+    "A plain business count predicts as well as our delivery model (they correlate at 0.95). The video confirms busy blocks, not our delivery rates.",
+    "7 of 9 events on Wednesday. Too few to model the day.",
+    "Only flagged frames on sampled blocks were checked. The miss rate is not measured yet.",
+  ], RED);
+  s.addNotes("If asked 'isn't that obvious?': yes, busy blocks get more double parking. What's new is a cheap way to measure it, and the finding that City curb records don't line up with it.");
+}
+
+// 11. Policy, numbers from the website model (high demand, 13.4 min, 7 to 11)
+{
+  const s = pres.addSlide({ masterName: "CONTENT" });
+  title(s, "Moving deliveries off-peak does more than adding curb, and costs no parking");
+  const A = ["left", "right", "right", "right", "right"];
+  const rows = [
+    ["Today, as signed", "195", "116", "0", "$0"],
+    ["1 parking space to loading on each short face", "177", "98", "38", "about $205k"],
+    ["30% of deliveries moved off-peak", "128", "106", "0", "$0"],
+    ["Both, plus 10% on cargo bikes", "103", "88", "38", "about $205k"],
   ];
-  steps.forEach(([h, b], i) => {
-    const y = 2.2 + i * 0.85;
-    s.addText(String(i + 1), T({ x: 0.6, y, w: 0.5, h: 0.6, fontSize: 24, bold: true, color: "E9A093" }));
-    s.addText(h, T({ x: 1.2, y, w: 3.6, h: 0.6, fontSize: 20, bold: true, color: "FFFFFF" }));
-    s.addText(b, T({ x: 4.9, y, w: 7.8, h: 0.6, fontSize: 16, color: "C9C5B8" }));
+  s.addTable([headRow(["Scenario, 7 to 11 am", "Trucks with no space", "Faces short", "Parking spaces lost", "Revenue lost a year"], A),
+              ...rows.map((r, k) => r.map((t, i) => cell(t, { align: A[i], fontFace: i === 1 ? HEAD : BODY, color: k === 2 && i === 1 ? BLUE : INK })))],
+    tableOpts(1.6, [5.0, 1.9, 1.5, 1.8, 1.9]));
+  s.addText("These come from the model, which the video could not validate on supply. Read them as a comparison of levers, not a forecast. Off-peak delivery needs businesses to receive goods earlier or later, which New York's off-hour delivery program paid them to do.",
+    T({ x: 0.6, y: 4.45, w: 12.1, h: 1.2, fontSize: 16, color: MUTED, valign: "top" }));
+  s.addNotes("Revenue: $4.25 an hour, 11 paid hours lost a weekday, 70% occupied, 250 weekdays. Probably high, since drivers often pay at the next meter.");
+}
+
+// 12. Website
+{
+  const s = pres.addSlide({ masterName: "CONTENT" });
+  title(s, "Try the levers yourself on the interactive map");
+  s.addImage({ path: path.join(FIG, "website.png"), x: 0.6, y: 1.5, w: 5.0 * 1400 / 1100, h: 5.0 });
+  const items = ["Pick a time of day and demand scenario", "Turn parking into loading, on short faces or everywhere", "Move deliveries off-peak or to cargo bikes", "Click a block for its curb, deliveries and what we filmed"];
+  s.addText(items.map((t, i) => ({ text: t, options: { bullet: { indent: 18 }, breakLine: i < items.length - 1 } })),
+    T({ x: 7.2, y: 1.7, w: 5.5, h: 2.8, fontSize: 18, paraSpaceAfter: 10, valign: "top" }));
+  s.addText("ahedy7.github.io/cive540-curb", T({ x: 7.2, y: 5.0, w: 5.5, h: 0.5, fontSize: 20, fontFace: HEAD, color: BLUE, hyperlink: { url: "https://ahedy7.github.io/cive540-curb/" } }));
+  s.addText("Code and method: github.com/ahedy7/cive540-curb", T({ x: 7.2, y: 5.55, w: 5.5, h: 0.4, fontSize: 14, color: MUTED }));
+  s.addNotes("Demo if there is time: click Sainte-Catherine between Metcalfe and Mansfield. The model says about right. We filmed 2 double-parking events there.");
+}
+
+// 13. Conclusion
+{
+  const s = pres.addSlide({ masterName: "CONTENT" });
+  title(s, "A cheap way to measure the curb, and a first answer");
+  const cols = [
+    ["We can say", INK, ["Double parking follows commercial activity.", "City curb records don't line up with where drivers double park.", "Two phones, free data, about $4 of AI and a human check can measure it."]],
+    ["We can't say yet", RED, ["Whether more loading space would reduce double parking.", "How much curb would fix it.", "How many events the AI missed."]],
+    ["Next", BLUE, ["Run the vision model on all footage, not just the sample.", "Score the AI against hand labels.", "More mornings on the same blocks.", "Film a block before and after the City adds a loading zone."]],
+  ];
+  cols.forEach(([h, c, items], k) => {
+    const x = 0.6 + k * 4.15;
+    s.addText(h, T({ x, y: 1.8, w: 3.8, h: 0.5, fontSize: 22, fontFace: HEAD, color: c }));
+    s.addText(items.map((t, i) => ({ text: t, options: { bullet: { indent: 16 }, breakLine: i < items.length - 1 } })),
+      T({ x, y: 2.5, w: 3.8, h: 4.2, fontSize: 19, paraSpaceAfter: 14, valign: "top" }));
   });
-  s.addText("The method is cheap and repeatable: two phones, free City data, about $4 of AI, and a person to check.", T({ x: 0.6, y: 6.6, w: 12.1, h: 0.5, fontSize: 16, color: "FFFFFF", italic: true }));
-  s.addNotes("Close on the method. The sign mismatches (12 official loading zones with no matching sign) are a list the City could use today.");
+  s.addNotes("Side finding for the City: 12 official loading zones have no matching sign within 15 m. That list is usable today.");
+}
+
+// Backup slides for questions
+figure("supply.png", "Backup: most curb is parking, signed loading covers 40 of 522 faces",
+  "What each metre of curb is for at 9:00 on a weekday. From 3,315 City signs and 2,354 paid spaces.", "Supply per half hour, 07:00 to 19:00. Strictest rule wins where signs overlap.");
+figure("demand.png", "Backup: deliveries cluster on Sainte-Catherine and the cross streets",
+  "970 (low) to 1,919 (high) deliveries a weekday from 1,287 businesses. Sánchez-Díaz (2017) and Holguín-Veras et al. (2011) rates.", "Peak hour 9 to 10 am, from the Gothenburg cordon profile.");
+{
+  const s = pres.addSlide({ masterName: "CONTENT" });
+  title(s, "Backup: three of the confirmed events");
+  s.addImage({ path: path.join(FIG, "examples.png"), x: 0.6, y: 1.6, w: 12.1, h: 12.1 / (2560 / 672) });
+  s.addText("Left and right side cameras and a forward camera. Plates, people and company names blurred.", T({ x: 0.6, y: 5.0, w: 12.1, h: 0.4, fontSize: 14, color: MUTED }));
+  s.addNotes("Box truck on De Maisonneuve, a pickup, trailer and loader on Sainte-Catherine, a box truck on Crescent.");
 }
 
 pres.writeFile({ fileName: OUT }).then(() => console.log("->", OUT));
