@@ -238,8 +238,11 @@ def test_chart():
     ax.text(3.1, ax.get_ylim()[1] * 0.97, "Modelled loading shortage", ha="center", fontsize=11.5, fontweight="bold", color=ORANGE)
     fig.text(0.04, 0.93, "Double parking follows commercial activity, not the modelled shortage",
              fontsize=17, fontweight="bold", color=INK)
+    # permutation p-values from double_parking.py, main scenario, all events
+    m = pd.read_csv(DERIVED / "dp_model.csv")
+    m = m[(m.demand == "high") & (m.dwell == 13.4) & (m.outcome == "events")].set_index("x").perm_p
     fig.text(0.04, 0.885, "31 filmed blocks, 9 events. Dots are rates, lines are exact 95% Poisson intervals. "
-             "Regression: business density p < 0.001, shortage p = 0.36.", fontsize=11.5, color=INK2)
+             f"Permutation test: business density p = {m.log2_density:.3f}, shortage p = {m.mi:.2f}.", fontsize=11.5, color=INK2)
     fig.subplots_adjust(left=0.08, right=0.97, top=0.82, bottom=0.27)
     return fig
 

@@ -61,11 +61,11 @@ const tableOpts = (y, colW) => ({ x: 0.6, y, w: 12.1, colW, rowH: 0.5, border: {
 // 2. The answer first
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  title(s, "Double parking follows commercial activity. City curb records don't explain it.");
+  title(s, "Double parking leans toward busy commercial blocks. City curb records don't explain it.");
   const rows = [
     ["What we asked", "Where does downtown lack loading space, does that predict double parking, and how much curb would fix it?"],
     ["What we did", "Modelled curb supply from 3,315 City signs and 2,354 paid spaces, and deliveries from 1,287 businesses. Filmed 3 weekday mornings and checked every flagged frame by hand."],
-    ["What we found", "Busy commercial blocks had about 4 times the double parking of quiet ones (p < 0.001). Blocks the model calls short of loading space did not have clearly more."],
+    ["What we found", "Busy commercial blocks had about 4 times the double parking of quiet ones. The link with business density was significant (p = 0.048). The City's curb data showed no link at all (p > 0.5)."],
     ["What it means", "Adding loading zones alone may not fix double parking. When and how deliveries arrive matters too. The method, cheap video plus a human check, is the part others can reuse."],
   ];
   rows.forEach(([h, b], i) => {
@@ -121,38 +121,38 @@ figure("shortage.png", "The model says 116 block faces lack loading space at the
 
 // 7. The test, picture
 figure("test.png", "Busy blocks had 4 times the double parking. Blocks the model calls short did not have clearly more.",
-  "Events per km of curb filmed, exact 95% Poisson intervals. 31 street blocks, 14.2 km of curb.",
+  "Events per km of curb filmed, exact 95% Poisson intervals. 31 street blocks, 14.2 km. The busy vs quiet split on its own: p = 0.09.",
   "Left: blocks split at the median business density, 1.04 vs 0.27 events per km. Right: blocks split by the model's shortage verdict, 0.85 vs 0.52, with wide overlapping intervals.");
 
-// 8. The test, numbers
+// 8. The test, numbers. p from a permutation test (analysis/double_parking.py, perm_p): robust
+// errors gave p < 0.001 for business density, too small with 31 blocks and 9 events
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  title(s, "Demand predicts double parking. The supply side does not.");
-  const A = ["left", "right", "right", "right", "left"];
+  title(s, "Business density points to double parking. The City's curb data shows nothing.");
+  const A = ["left", "right", "right", "left"];
   const rows = [
-    ["Businesses per 100 m, per doubling", "2.07", "1.45 to 2.96", "< 0.001", "Demand: yes"],
-    ["Modelled deliveries a day, per doubling", "1.52", "1.10 to 2.08", "0.010", "Demand: yes"],
-    ["Trucks that find no space, per doubling", "1.33", "0.91 to 1.93", "0.14", "Supply: not detected"],
-    ["Shortage index, per +0.1", "1.04", "0.96 to 1.12", "0.36", "Supply: not detected"],
-    ["Chance a truck finds no space, per +0.1", "1.02", "0.89 to 1.16", "0.80", "Supply: not detected"],
+    ["Businesses per 100 m, per doubling", "2.07", "0.048", "Significant, borderline"],
+    ["Modelled deliveries a day, per doubling", "1.52", "0.094", "Same direction, not significant"],
+    ["Trucks that find no space, per doubling", "1.33", "0.53", "No link"],
+    ["Shortage index, per +0.1", "1.04", "0.55", "No link"],
+    ["Chance a truck finds no space, per +0.1", "1.02", "0.86", "No link"],
   ];
-  s.addTable([headRow(["Predictor", "Rate ratio", "95% CI", "p", ""], A),
-              ...rows.map((r, k) => r.map((t, i) => cell(t, { align: A[i], fontFace: k < 2 && i < 4 ? HEAD : BODY, color: i === 4 ? (k < 2 ? BLUE : RED) : INK })))],
-    tableOpts(1.6, [5.0, 1.5, 2.0, 1.2, 2.4]));
+  s.addTable([headRow(["Predictor", "Rate ratio", "p", "Reads as"], A),
+              ...rows.map((r, k) => r.map((t, i) => cell(t, { align: A[i], fontFace: k === 0 && i < 3 ? HEAD : BODY, color: i === 3 ? (k < 2 ? BLUE : RED) : INK })))],
+    tableOpts(1.6, [5.4, 1.6, 1.4, 3.7]));
   s.addText([
-    { text: "With both in one model, ", options: {} },
-    { text: "deliveries stay at 1.51 (p = 0.016) and the shortage drops to 1.03 (CI 0.69 to 1.54). ", options: { fontFace: HEAD } },
-    { text: "Same pattern in all 4 demand and stop-length scenarios.", options: {} },
-  ], T({ x: 0.6, y: 4.95, w: 12.1, h: 0.6, fontSize: 16 }));
-  s.addText("Poisson regression per street block, events offset by curb filmed, robust standard errors, one predictor at a time. High demand, 13.4 min stop.",
-    T({ x: 0.6, y: 5.75, w: 12.1, h: 0.5, fontSize: 13, color: MUTED }));
-  s.addNotes("Rate ratio 2.07: doubling the businesses per 100 m roughly doubles the double parking. The supply rows all sit near 1 with intervals that cross 1.");
+    { text: "Rate ratio 2.07: ", options: { fontFace: HEAD } },
+    { text: "a block with twice the businesses had about twice the double parking. With deliveries and the shortage in one model, deliveries stay at 1.51 and the shortage drops to 1.03.", options: {} },
+  ], T({ x: 0.6, y: 4.95, w: 12.1, h: 0.7, fontSize: 16, valign: "top" }));
+  s.addText("Poisson regression per street block, events offset by curb filmed. p from a permutation test: the predictor shuffled across blocks 2,000 times. With 31 blocks and 9 events, the usual robust p-values came out too small (p < 0.001), so we don't use them.",
+    T({ x: 0.6, y: 5.8, w: 12.1, h: 0.7, fontSize: 13, color: MUTED, valign: "top" }));
+  s.addNotes("p = 0.048 means a random shuffle of business density across blocks beats our result about 1 time in 21. Significant at 5%, but only just. The supply rows are nowhere near.");
 }
 
 // 9. Why the shortage misses
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  title(s, "The shortage misses because drivers stop at the door, not where the curb is free");
+  title(s, "Where the model and the street disagree, drivers seem to stop at the door");
   const A = ["left", "right", "right", "left", "right"];
   const rows = [
     ["Crescent, De Maisonneuve to Sherbrooke", "67", "82 vs 50", "Enough", "1"],
@@ -172,25 +172,25 @@ figure("test.png", "Busy blocks had 4 times the double parking. Blocks the model
 // 10. How sure
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  title(s, "A pilot result: the demand effect holds up, the supply test was underpowered");
+  title(s, "A pilot result: a borderline demand effect, and no sign of a supply effect");
   const col = (x, h, items, color) => {
     s.addText(h, T({ x, y: 1.6, w: 5.8, h: 0.5, fontSize: 19, fontFace: HEAD, color }));
     s.addText(items.map((t, i) => ({ text: t, options: { bullet: { indent: 18 }, breakLine: i < items.length - 1 } })),
-      T({ x, y: 2.2, w: 5.8, h: 4.2, fontSize: 16, paraSpaceAfter: 9, valign: "top" }));
+      T({ x, y: 2.2, w: 5.8, h: 4.4, fontSize: 16, paraSpaceAfter: 9, valign: "top" }));
   };
   col(0.6, "What holds", [
-    "Deliveries p = 0.010 (high demand) and 0.003 (low) clear a Bonferroni cut of 0.0125 for 4 predictors.",
-    "Commercial density was in the plan before filming. The demand test was not chosen after the fact.",
+    "Business density: p = 0.048 from a permutation test, which assumes nothing about how events are distributed.",
+    "Commercial density was in the plan before filming, not picked after seeing the data.",
     "Same direction in all 4 demand and stop-length scenarios.",
-    "Dropping the 3 half-on-sidewalk events: 1.50 to 1.55, p 0.02 to 0.06. Weaker, same direction.",
+    "Dropping the 3 half-on-sidewalk events: rate ratio 1.89, p = 0.07. Weaker, same direction.",
   ], BLUE);
   col(6.9, "What we can't say", [
-    "9 events. A real 2-fold supply effect would reach p < 0.05 only 20% of the time, a 3-fold one 39%. \"Not significant\" means we could not tell.",
-    "A plain business count predicts as well as our delivery model (they correlate at 0.95). The video confirms busy blocks, not our delivery rates.",
-    "7 of 9 events on Wednesday. Too few to model the day.",
-    "Only flagged frames on sampled blocks were checked. The miss rate is not measured yet.",
+    "9 events. Even a real 2-fold supply effect would be caught only about 1 time in 5. \"No link\" means we could not tell.",
+    "We tested 5 predictors. One borderline p out of five is suggestive, not proof.",
+    "Our delivery model (p = 0.09) does no better than a plain business count. They correlate at 0.95.",
+    "7 of 9 events on Wednesday, and the AI's miss rate is not measured yet.",
   ], RED);
-  s.addNotes("If asked 'isn't that obvious?': yes, busy blocks get more double parking. What's new is a cheap way to measure it, and the finding that City curb records don't line up with it.");
+  s.addNotes("If asked 'isn't that obvious?': yes, busy blocks get more double parking. What's new is a cheap way to measure it, and the finding that City curb records don't line up with it. If asked about the p-values: the first version used robust errors and gave p < 0.001. With this few events those are too small, so we switched to a permutation test.");
 }
 
 // 11. Policy, numbers from the website model (high demand, 13.4 min, 7 to 11)
@@ -230,7 +230,7 @@ figure("test.png", "Busy blocks had 4 times the double parking. Blocks the model
   const s = pres.addSlide({ masterName: "CONTENT" });
   title(s, "A cheap way to measure the curb, and a first answer");
   const cols = [
-    ["We can say", INK, ["Double parking follows commercial activity.", "City curb records don't line up with where drivers double park.", "Two phones, free data, about $4 of AI and a human check can measure it."]],
+    ["We can say", INK, ["Double parking leaned toward busy commercial blocks (p = 0.048).", "The City's curb data showed no link to where drivers double park.", "Two phones, free data, about $4 of AI and a human check can measure it."]],
     ["We can't say yet", RED, ["Whether more loading space would reduce double parking.", "How much curb would fix it.", "How many events the AI missed."]],
     ["Next", BLUE, ["Run the vision model on all footage, not just the sample.", "Score the AI against hand labels.", "More mornings on the same blocks.", "Film a block before and after the City adds a loading zone."]],
   ];

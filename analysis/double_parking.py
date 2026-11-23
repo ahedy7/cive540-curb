@@ -18,6 +18,10 @@ from data/derived/coverage.csv. A block filmed on three days counts three times.
 
 Model: Poisson GLM, events ~ predictor, offset log(exposure), robust (HC1) errors. With about
 ten events a negative binomial can't estimate its extra dispersion well, so it is a check.
+Robust errors are too small with 31 blocks, 24 of them with no event (they gave p < 0.001 for
+business density). So the p-value to report is a permutation test: shuffle the predictor across
+blocks N_PERM times, refit, and count how often the shuffled slope is as far from 0 as the real one.
+It assumes nothing about the distribution of events.
 Predictors from loading.py, 07-11 window (filming was 08:15 to 11:00): the block's mismatch
 index, P(no space) at the peak hour, demand alone (deliveries a day) and trucks that find no
 space in the window (arrivals x P(no space), summed over the window's hours). The last two on a
@@ -35,7 +39,7 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 import pandas as pd
-from scipy.stats import spearmanr
+from scipy.stats import binomtest, spearmanr
 from statsmodels.discrete.discrete_model import NegativeBinomial
 from statsmodels.genmod import families
 from statsmodels.genmod.generalized_linear_model import GLM
@@ -49,6 +53,7 @@ SIDEWALK_ONLY = {"20261113_L_4_000225", "20261113_L_4_000226", "20261113_L_4_000
 PARTIAL = [("20261111_F_1", 688, 692), ("20261111_F_1", 1039, 1041), ("20261111_F_1", 1638, 1643)]
 MAIN = ("high", 13.4)
 WINDOW = "07-11"
+N_PERM = 2000   # shuffles per permutation test
 SCALE = {"mi": 10, "p_no_space": 10, "log2_deliveries": 1, "log2_no_space": 1, "log2_density": 1}   # per +0.1, +0.1, then per doubling
 
 
@@ -126,18 +131,28 @@ def predictors(demand, dwell):
     return g
 
 
+def perm_p(y, x, off, seed=540):
+    """Two-sided permutation p-value of a Poisson slope: share of shuffles at least as far from 0."""
+    slope = lambda v: GLM(y, add_constant(v), family=families.Poisson(), offset=off).fit().params[1]
+    obs, rng = abs(slope(x)), np.random.default_rng(seed)
+    hits = sum(abs(slope(rng.permutation(x))) >= obs for _ in range(N_PERM))
+    return (hits + 1) / (N_PERM + 1)
+
+
 def fit(b, x):
-    """Poisson rate ratio per SCALE step of x with HC1 errors, and the NB rate ratio as a check."""
+    """Poisson rate ratio per SCALE step of x with HC1 errors, the permutation p-value, and the NB
+    rate ratio as a check."""
     X = add_constant(b[[x]] * SCALE[x])
     off = np.log(b.exposure_100m)
     po = GLM(b.events, X, family=families.Poisson(), offset=off).fit(cov_type="HC1")
+    pp = perm_p(b.events.values, X[x].values, off.values)
     try:
         nb = NegativeBinomial(b.events, X, offset=off).fit(disp=False)
         nb_rr = np.exp(nb.params[x])
     except Exception:
         nb_rr = np.nan
     lo, hi = np.exp(po.conf_int().loc[x])
-    return {"rr": np.exp(po.params[x]), "ci_lo": lo, "ci_hi": hi, "p": po.pvalues[x], "nb_rr": nb_rr}
+    return {"rr": np.exp(po.params[x]), "ci_lo": lo, "ci_hi": hi, "p": po.pvalues[x], "perm_p": pp, "nb_rr": nb_rr}
 
 
 def main():
@@ -168,6 +183,14 @@ def main():
         print(f"  {name:24s} {len(g):2d} blocks, {g.events.sum():2d} events, "
               f"{g.events.sum() / g.exposure_100m.sum() * 10:.2f} per km")
 
+    # the "about 4 times" split: above vs at-or-below median business density. Exact conditional test:
+    # given the total, events should fall on each group in proportion to its curb filmed
+    hi = b.log2_density > b.log2_density.median()
+    e1, n, share = int(b.events[hi].sum()), int(b.events.sum()), b.exposure_100m[hi].sum() / b.exposure_100m.sum()
+    r1, r0 = (b.events[g].sum() / b.exposure_100m[g].sum() * 10 for g in (hi, ~hi))
+    print(f"\nMedian business-density split: {r1:.2f} vs {r0:.2f} per km ({r1 / r0:.1f} times). "
+          f"{e1} of {n} events on {share:.0%} of the curb, exact p {binomtest(e1, n, share).pvalue:.3f}")
+
     rows = []
     for demand in ["high", "low"]:
         for dwell in [13.4, 16.5]:
@@ -178,7 +201,8 @@ def main():
                     rho = spearmanr(bb[x], bb[outcome] / bb.exposure_100m).correlation
                     rows.append({"demand": demand, "dwell": dwell, "x": x, "outcome": outcome, **r, "spearman": rho})
     res = pd.DataFrame(rows)
-    print("\nRate ratio of double parking per +0.1 in MI or P(no space), per doubling of deliveries (Poisson, robust 95% CI):")
+    print("\nRate ratio of double parking per +0.1 in MI or P(no space), per doubling of deliveries "
+          "(Poisson, robust 95% CI, p = robust, perm_p = permutation, the one to report):")
     print(res.round(3).to_string(index=False))
     res.round(4).to_csv(DERIVED / "dp_model.csv", index=False)
 
