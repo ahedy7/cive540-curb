@@ -35,3 +35,6 @@ validation/review/
 validation/review.js
 validation/review_*.json
 validation/review_list*.csv
+
+# Local notes for Claude Code
+CLAUDE.md
